@@ -1,0 +1,130 @@
+name: Release Magisk Module
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag, must match module/module.prop version (e.g. v1.0.5)'
+        required: true
+        default: 'v1.0.5'
+      tailscale_version:
+        description: 'Tailscale version'
+        required: false
+        default: '1.106.6'
+      new_api_version:
+        description: 'New API release tag'
+        required: false
+        default: 'v1.0.0-rc.53'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
+      TAILSCALE_VERSION: ${{ inputs.tailscale_version || '1.106.6' }}
+      NEW_API_VERSION: ${{ inputs.new_api_version || 'v1.0.0-rc.53' }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate tag and vendored files
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "invalid tag: $TAG" >&2; exit 1; }
+          VERSION="${TAG#v}"
+          MODULE_VERSION=$(grep -E '^version=' module/module.prop | cut -d= -f2)
+          if [ "$VERSION" != "$MODULE_VERSION" ]; then
+            echo "tag $TAG does not match module/module.prop version=$MODULE_VERSION" >&2
+            exit 1
+          fi
+          for f in glibc/ld-linux-aarch64.so.1 glibc/libc.so.6 glibc/libdl.so.2 glibc/libm.so.6 \
+                   glibc/libpthread.so.0 glibc/libresolv.so.2 glibc/librt.so.1 LICENSE; do
+            test -s "$f" || { echo "missing $f" >&2; exit 1; }
+          done
+          echo "building AI Gateway $TAG (Tailscale $TAILSCALE_VERSION, New API $NEW_API_VERSION, glibc 2.36 vendored)"
+
+      - name: Fetch Tailscale arm64
+        shell: bash
+        run: |
+          set -euo pipefail
+          TS_DIR=$(mktemp -d)
+          URL="https://pkgs.tailscale.com/stable/tailscale_${TAILSCALE_VERSION}_arm64.tgz"
+          curl -fsSL --retry 3 --retry-delay 2 -o "$TS_DIR/ts.tgz" "$URL"
+          curl -fsSL --retry 3 --retry-delay 2 -o "$TS_DIR/ts.sha256" "${URL}.sha256"
+          echo "$(cat "$TS_DIR/ts.sha256")  tailscale_${TAILSCALE_VERSION}_arm64.tgz" | (cd "$TS_DIR" && sha256sum -c -)
+          tar -xzf "$TS_DIR/ts.tgz" -C "$TS_DIR"
+          mkdir -p bin
+          install -m 755 "$TS_DIR/tailscale_${TAILSCALE_VERSION}_arm64/tailscale" bin/tailscale
+          install -m 755 "$TS_DIR/tailscale_${TAILSCALE_VERSION}_arm64/tailscaled" bin/tailscaled
+          rm -rf "$TS_DIR"
+
+      - name: Fetch New API arm64
+        shell: bash
+        run: |
+          set -euo pipefail
+          API_DIR=$(mktemp -d)
+          gh release download "$NEW_API_VERSION" -R QuantumNous/new-api \
+            -p "new-api-arm64-${NEW_API_VERSION}" -p checksums-linux.txt -D "$API_DIR" --clobber
+          (cd "$API_DIR" && grep -F "new-api-arm64-${NEW_API_VERSION}" checksums-linux.txt | sha256sum -c -)
+          mkdir -p bin
+          install -m 755 "$API_DIR/new-api-arm64-${NEW_API_VERSION}" bin/new-api
+          rm -rf "$API_DIR"
+
+      - name: Verify binaries and build module zip
+        shell: bash
+        run: |
+          set -euo pipefail
+          command -v zip >/dev/null || (sudo apt-get update && sudo apt-get install -y zip)
+          file bin/new-api bin/tailscale bin/tailscaled
+          for b in bin/new-api bin/tailscale bin/tailscaled; do
+            file "$b" | grep -q 'ARM aarch64' || { echo "$b is not arm64" >&2; exit 1; }
+          done
+          chmod +x pack.sh
+          ./pack.sh
+          if unzip -l dist/ai-gateway-module.zip | grep -E '__MACOSX|\.DS_Store|/\._' ; then
+            echo "zip contains forbidden metadata files" >&2
+            exit 1
+          fi
+          ENTRIES=$(unzip -l dist/ai-gateway-module.zip | awk '{print $4}')
+          for entry in module.prop service.sh customize.sh LICENSE scripts/boot.sh scripts/allow-src.sh \
+                       bin/new-api bin/tailscale bin/tailscaled glibc/ld-linux-aarch64.so.1; do
+            echo "$ENTRIES" | grep -qx "$entry" || { echo "zip missing $entry" >&2; exit 1; }
+          done
+          (cd dist && sha256sum ai-gateway-module.zip > ai-gateway-module.zip.sha256)
+          ls -lh dist/
+
+      - name: Publish GitHub Release
+        shell: bash
+        run: |
+          set -euo pipefail
+          NOTES=$(cat <<EOF
+          AI Gateway Magisk Module ${TAG}
+
+          - Tailscale: ${TAILSCALE_VERSION} (static arm64, SHA-256 verified)
+          - New API: ${NEW_API_VERSION} (linux arm64, SHA-256 verified)
+          - glibc: 2.36 (vendored in repository)
+
+          Install: download \`ai-gateway-module.zip\`, flash in Magisk, reboot.
+          Default Web UI: \`http://127.0.0.1:9983\` (first launch creates the admin account).
+          License: MIT-NC for this project; third-party binaries keep their upstream licenses.
+          EOF
+          )
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/ai-gateway-module.zip dist/ai-gateway-module.zip.sha256 --clobber
+            gh release edit "$TAG" --title "AI Gateway ${TAG}" --notes "$NOTES"
+          else
+            gh release create "$TAG" dist/ai-gateway-module.zip dist/ai-gateway-module.zip.sha256 \
+              --target "$GITHUB_SHA" --title "AI Gateway ${TAG}" --notes "$NOTES"
+          fi

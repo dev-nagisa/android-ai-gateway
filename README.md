@@ -77,6 +77,7 @@ android-gateway-kit/
 ├── glibc/                      aarch64 glibc 2.36 运行时（new-api 依赖）
 ├── META-INF/                   Magisk 模块安装器桩
 ├── pack.sh                     合成 dist/ai-gateway-module.zip
+├── .github/workflows/release.yml  打 tag 自动拉取依赖并发布模块 Release
 ├── termux/                     Termux 侧启动、运维、批量导入脚本
 ├── root/                       旧版 tailscaled-daemon 模块
 ├── templates/channels.example.json  批量导入渠道模板
@@ -102,6 +103,9 @@ android-gateway-kit/
 
 ## 版本记录
 
+- **v1.0.5**：新增 GitHub Actions 自动发布流程（打 `v*` tag 或手动触发），
+  自动拉取 Tailscale、New API arm64 并校验 SHA-256，合成模块 zip 发布到 GitHub Releases；
+  仓库采用 MIT-NC（非商业）许可证。
 - **v1.0.4**：默认网关端口从 3000 改为 9983，自动清理旧 3000 端口防火墙规则。
 - **v1.0.3**：修复防火墙误拦回环导致手机浏览器打不开 `127.0.0.1:3000` / `ops.sh status` 误报；
   清理旧版防火墙规则；`ops.sh status` 增加 HTTP 健康检查；已上线时清掉过期授权链接；
@@ -127,3 +131,8 @@ android-gateway-kit/
 - New API（Apache-2.0 等项目许可，详见上游）
 - glibc 2.36（LGPL-2.1）
 - DSH 仅作为开发工具出现，本仓库与上述上游无隶属关系
+
+## 许可证
+
+本仓库自有代码与打包脚本采用 [MIT Non-Commercial License（MIT-NC）](LICENSE)，
+仅限非商业用途；`bin/` 中打包的 Tailscale、New API 及 `glibc/` 运行时遵循各自上游许可证。
