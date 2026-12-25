@@ -32,7 +32,7 @@ su -c 'echo https://你的控制面 > /data/adb/gw/login-server'
 
 ### 2. 打开网关
 
-手机浏览器 `http://127.0.0.1:3000`，`root / 123456`，**立刻改密码**。
+手机浏览器 `http://127.0.0.1:3000`，首次进入是初始化向导，按提示创建管理员账号。
 
 加渠道：类型 `OpenAI`，Base URL 填 `http://内网IP:端口`（不带 `/v1`），
 密钥填上游 key（不校验就填 `sk-local`），模型点「获取模型列表」。
@@ -56,12 +56,16 @@ su -c 'echo https://你的控制面 > /data/adb/gw/login-server'
 
 改端口：`echo 3001 > /data/adb/gw/port` 然后 `ops.sh restart`（防火墙规则下一轮自动更新）。
 
+如果内网上游也在 `100.64.0.0/10` 网段（和 Tailscale CGNAT 重叠），
+把上游 IP 写进 `/data/adb/gw/allow-src`（每行一个 IP/CIDR），
+`allow-src.sh` 会在 `ts-input` 链最前面放行这些来源的回包，然后 `ops.sh restart-ts` 生效。
+
 ## 数据与备份
 
-`/data/adb/gw/new-api.db` 里是全部渠道、令牌、上游 key，**备份它就够**：
+`/data/adb/gw/one-api.db` 里是全部渠道、令牌、上游 key；SQLite 开了 WAL，备份时连同 `-wal`、`-shm` 一起拷：
 
 ```sh
-su -c 'cp /data/adb/gw/new-api.db /sdcard/Download/'
+su -c 'cp /data/adb/gw/one-api.db* /sdcard/Download/'
 ```
 
 ## 卸载
@@ -79,3 +83,6 @@ Magisk 里移除模块：停进程、删模块目录，`/data/adb/gw` 数据保�
 - 真机已确认 glibc 加载 new-api 正常（v1.0.0 安装日志自检打印 1.0.0-rc.53）。
 - v1.0.2：new-api 经 glibc 加载器启动后进程名不是 new-api，`pidof` 判不到，
   状态/自愈/重启改用 `ps` 匹配命令行；授权链接抓取排除 JSON 引号。
+- v1.0.3：防火墙改为放行回环（修复手机浏览器打不开 `127.0.0.1:3000`），
+  旧的误拦规则自动清理；`ops.sh status` 增加 HTTP 健康检查；升级先停旧进程；
+  rc.53 首次部署是创建管理员向导，备份需连同 `-wal`/`-shm`。

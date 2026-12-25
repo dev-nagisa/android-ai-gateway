@@ -9,9 +9,21 @@ ts() { "$GW/bin/tailscale" --socket="$SOCK" "$@" 2>/dev/null; }
 # new-api 由 glibc 加载器拉起，进程名不是 new-api，pidof 找不到；按命令行匹配
 gw_pids() { ps -A -o PID,ARGS 2>/dev/null | grep '[b]in/new-api' | awk '{print $1}'; }
 
+# 有 curl 时用 HTTP 状态接口确认网关真的可用（无 curl 的老设备只看进程）
+gw_up() {
+  command -v curl >/dev/null 2>&1 || return 0
+  curl -sf -m 3 "http://127.0.0.1:$PORT/api/status" >/dev/null 2>&1
+}
+
 case "$1" in
   status)
-    if [ -n "$(gw_pids)" ]; then echo "gateway  : OK  pid=$(gw_pids | tr '\n' ' ')"; else echo "gateway  : DOWN"; fi
+    if [ -z "$(gw_pids)" ]; then
+      echo "gateway  : DOWN"
+    elif gw_up; then
+      echo "gateway  : OK  pid=$(gw_pids | tr '\n' ' ')"
+    else
+      echo "gateway  : HTTP FAIL  pid=$(gw_pids | tr '\n' ' ')（看 logs；若本机访问超时检查 iptables 是否放行 lo）"
+    fi
     if [ -n "$(pidof tailscaled)" ]; then
       echo "tailscale: OK  $(ts ip -4 | head -1)"
     else
@@ -44,12 +56,20 @@ case "$1" in
     kill $(gw_pids) 2>/dev/null
     sleep 2
     sh "$GW/scripts/start-gw.sh"
-    sleep 5
-    [ -n "$(gw_pids)" ] && echo "gateway: restarted" || { echo "gateway: FAILED"; tail -n 5 "$GW/logs/new-api.log" 2>/dev/null; }
+    # 最多等 10 秒让 HTTP 接口就绪
+    i=0
+    while [ $i -lt 10 ]; do
+      sleep 1
+      i=$((i+1))
+      [ -n "$(gw_pids)" ] && gw_up && { echo "gateway: restarted"; exit 0; }
+    done
+    echo "gateway: FAILED"
+    tail -n 5 "$GW/logs/new-api.log" 2>/dev/null
     ;;
   restart-ts)
     sh "$GW/scripts/start-ts.sh"
     sleep 3
+    sh "$GW/scripts/allow-src.sh"
     ts status | head -3
     ;;
   *)

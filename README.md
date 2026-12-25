@@ -35,7 +35,7 @@
    - **preauthkey**：`su -c 'echo "tskey-auth-xxxx" > /data/adb/gw/authkey && chmod 600 /data/adb/gw/authkey && sh /data/adb/gw/scripts/ops.sh restart-ts'`
    - **浏览器授权**：`su -c 'sh /data/adb/gw/scripts/ops.sh login'`，打开打印出的授权链接
 4. 体检：`su -c 'sh /data/adb/gw/scripts/ops.sh status'`，应看到 `gateway: OK` 与 `tailscale: OK 100.x.y.z`
-5. 手机浏览器打开 `http://127.0.0.1:3000`，默认 `root / 123456`，**立刻改密码**
+5. 手机浏览器打开 `http://127.0.0.1:3000`，首次进入是初始化向导，按提示创建管理员账号
 6. 「渠道」里添加上游（类型 OpenAI、Base URL 填内网地址，不带 `/v1`），「令牌」里创建 `sk-...`
 7. 客户端填 `base_url = http://<手机tailnetIP>:3000/v1` 与上一步的令牌
 
@@ -55,7 +55,13 @@ su -c 'sh /data/adb/gw/scripts/ops.sh diag'        # glibc 加载器自检
 
 改端口：`su -c 'echo 3001 > /data/adb/gw/port && sh /data/adb/gw/scripts/ops.sh restart'`
 
-数据都在 `/data/adb/gw`（`new-api.db` 存渠道与令牌，`ts-state` 存 Tailscale 登录态）；卸载模块不会删数据。
+数据都在 `/data/adb/gw`（`one-api.db` 存渠道与令牌，`ts-state` 存 Tailscale 登录态）；卸载模块不会删数据。
+备份请连同 SQLite WAL 文件一起拷：`su -c 'cp /data/adb/gw/one-api.db* /sdcard/Download/'`。
+
+如果内网上游也用了 `100.64.0.0/10`（和 Tailscale CGNAT 网段重叠），
+Tailscale 的 `ts-input` 会丢掉这些来源的回包；把上游地址写进 `/data/adb/gw/allow-src`
+（每行一个 IP/CIDR），`allow-src.sh` 会在 `ts-input` 链最前面放行，再
+`su -c 'sh /data/adb/gw/scripts/ops.sh restart-ts'` 即可。
 
 ## 目录结构
 
@@ -96,6 +102,11 @@ android-gateway-kit/
 
 ## 版本记录
 
+- **v1.0.3**：修复防火墙误拦回环导致手机浏览器打不开 `127.0.0.1:3000` / `ops.sh status` 误报；
+  清理旧版防火墙规则；`ops.sh status` 增加 HTTP 健康检查；已上线时清掉过期授权链接；
+  升级安装时先停旧进程；文档更正 SQLite 文件名为 `one-api.db`、
+  rc.53 首次部署为创建管理员向导（无默认密码）、备份需带上 WAL 文件；
+  新增 `/data/adb/gw/allow-src`：内网上游与 Tailscale `100.64.0.0/10` 冲突时放行回包。
 - **v1.0.2**：修复 new-api 进程检测（经 glibc 加载器启动后 `pidof new-api` 无效，改用 `ps` 匹配命令行）；
   授权链接抓取排除 JSON 引号。
 - **v1.0.1**：安装阶段不再启动服务（避免无 authkey 时 `tailscale up` 阻塞刷机）；

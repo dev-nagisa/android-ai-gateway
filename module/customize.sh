@@ -15,6 +15,18 @@ esac
 ui_print "- 建数据目录 $GW"
 mkdir -p "$GW/bin" "$GW/glibc" "$GW/scripts" "$GW/ts-state" "$GW/logs"
 
+# 升级时先停旧看门狗和网关，避免旧脚本继续拉起旧进程
+ui_print "- 停止旧进程"
+for d in /proc/[0-9]*; do
+  [ -f "$d/cmdline" ] || continue
+  cmd=$(cat "$d/cmdline" 2>/dev/null | tr '\0' ' ')
+  case "$cmd" in
+    *gw/scripts/boot.sh*) kill -9 "${d#/proc/}" 2>/dev/null ;;
+    *bin/new-api*) kill "${d#/proc/}" 2>/dev/null ;;
+  esac
+done
+kill $(pidof tailscaled) 2>/dev/null
+
 ui_print "- 解包模块文件"
 unzip -qqo "$ZIPFILE" -x 'META-INF/*' -x 'bin/*' -x 'glibc/*' -x 'scripts/*' -d "$MODPATH"
 
@@ -31,6 +43,7 @@ set_perm "$MODPATH/service.sh" 0 0 0755 "u:object_r:system_file:s0"
 set_perm "$MODPATH/uninstall.sh" 0 0 0755 "u:object_r:system_file:s0"
 
 [ -f "$GW/port" ] || echo 3000 > "$GW/port"
+[ -f "$GW/allow-src" ] || printf '# 每行一个内网来源 IP/CIDR（与 Tailscale 100.64.0.0/10 冲突时放行回包）\n' > "$GW/allow-src"
 
 ui_print "- 自检：用自带 glibc 运行 new-api --version"
 VER=$("$GW/glibc/ld-linux-aarch64.so.1" --library-path "$GW/glibc" \
@@ -42,6 +55,6 @@ ui_print " 装完了。重启手机后："
 ui_print " 1) 授权 tailscale（二选一）："
 ui_print "    有 preauthkey：echo 'tskey-xxx' > /data/adb/gw/authkey"
 ui_print "    没 key：su -c 'sh /data/adb/gw/scripts/ops.sh login' 取授权链接"
-ui_print " 2) 打开网关：手机浏览器 http://127.0.0.1:3000  (root/123456)"
+ui_print " 2) 打开网关：手机浏览器 http://127.0.0.1:3000  （首次进入按提示创建管理员账号）"
 ui_print " 详细说明见 /data/adb/modules/ai-gateway/README.md"
 ui_print "================================================="

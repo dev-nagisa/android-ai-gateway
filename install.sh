@@ -70,7 +70,7 @@ fi
 say "6/7 部署网关二进制"
 cp -f "$KIT/bin/new-api" "$ROOTFS/root/new-api" || die "复制 new-api 失败"
 chmod 755 "$ROOTFS/root/new-api"
-echo "   位置: $ROOTFS/root/new-api（数据会落在 $ROOTFS/root/new-api.db）"
+echo "   位置: $ROOTFS/root/new-api（数据会落在 $ROOTFS/root/one-api.db）"
 
 say "7/7 配置自启并启动网关"
 mkdir -p "$HOME/.termux/boot"
@@ -96,9 +96,9 @@ fi
 cat <<SUMMARY
 
 ================ 安装完成 ================
-Web UI      : http://127.0.0.1:3000   (root / 123456，进去先改密码)
+Web UI      : http://127.0.0.1:3000   (首次进入按提示创建管理员账号)
 客户端 base_url: http://${TSIP:-<手机tailnetIP>}:${PORT}/v1
-数据文件    : $ROOTFS/root/new-api.db   ← 备份它就够了
+数据文件    : $ROOTFS/root/one-api.db*  ← 连同 -wal/-shm 一起备份
 
 下一步：
   sh ~/ops.sh status                  # 三项体检
