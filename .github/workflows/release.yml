@@ -61,10 +61,11 @@ jobs:
           set -euo pipefail
           TS_DIR=$(mktemp -d)
           URL="https://pkgs.tailscale.com/stable/tailscale_${TAILSCALE_VERSION}_arm64.tgz"
-          curl -fsSL --retry 3 --retry-delay 2 -o "$TS_DIR/ts.tgz" "$URL"
+          TGZ="tailscale_${TAILSCALE_VERSION}_arm64.tgz"
+          curl -fsSL --retry 3 --retry-delay 2 -o "$TS_DIR/$TGZ" "$URL"
           curl -fsSL --retry 3 --retry-delay 2 -o "$TS_DIR/ts.sha256" "${URL}.sha256"
-          echo "$(cat "$TS_DIR/ts.sha256")  tailscale_${TAILSCALE_VERSION}_arm64.tgz" | (cd "$TS_DIR" && sha256sum -c -)
-          tar -xzf "$TS_DIR/ts.tgz" -C "$TS_DIR"
+          echo "$(cat "$TS_DIR/ts.sha256")  $TGZ" | (cd "$TS_DIR" && sha256sum -c -)
+          tar -xzf "$TS_DIR/$TGZ" -C "$TS_DIR"
           mkdir -p bin
           install -m 755 "$TS_DIR/tailscale_${TAILSCALE_VERSION}_arm64/tailscale" bin/tailscale
           install -m 755 "$TS_DIR/tailscale_${TAILSCALE_VERSION}_arm64/tailscaled" bin/tailscaled
