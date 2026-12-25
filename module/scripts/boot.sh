@@ -1,12 +1,15 @@
 #!/system/bin/sh
 # 开机总入口：拉起 tailscaled 与网关，并每 60s 自愈一次
 GW=/data/adb/gw
-PORT=$(cat "$GW/port" 2>/dev/null || echo 3000)
+PORT=$(cat "$GW/port" 2>/dev/null || echo 9983)
 
 harden() {
   # 重建网关端口规则：先放行回环，再拦截其他非 tailnet 来源（旧版本会误拦回环）
   while iptables -D INPUT -p tcp --dport "$PORT" ! -i tailscale0 -j DROP 2>/dev/null; do :; done
   while iptables -D INPUT -p tcp --dport "$PORT" -i lo -j ACCEPT 2>/dev/null; do :; done
+  # 清理旧版本默认 3000 端口遗留的规则
+  while iptables -D INPUT -p tcp --dport 3000 ! -i tailscale0 -j DROP 2>/dev/null; do :; done
+  while iptables -D INPUT -p tcp --dport 3000 -i lo -j ACCEPT 2>/dev/null; do :; done
   iptables -I INPUT -p tcp --dport "$PORT" ! -i tailscale0 -j DROP 2>/dev/null
   iptables -I INPUT 1 -p tcp --dport "$PORT" -i lo -j ACCEPT 2>/dev/null
 }

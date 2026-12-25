@@ -35,9 +35,9 @@
    - **preauthkey**：`su -c 'echo "tskey-auth-xxxx" > /data/adb/gw/authkey && chmod 600 /data/adb/gw/authkey && sh /data/adb/gw/scripts/ops.sh restart-ts'`
    - **浏览器授权**：`su -c 'sh /data/adb/gw/scripts/ops.sh login'`，打开打印出的授权链接
 4. 体检：`su -c 'sh /data/adb/gw/scripts/ops.sh status'`，应看到 `gateway: OK` 与 `tailscale: OK 100.x.y.z`
-5. 手机浏览器打开 `http://127.0.0.1:3000`，首次进入是初始化向导，按提示创建管理员账号
+5. 手机浏览器打开 `http://127.0.0.1:9983`，首次进入是初始化向导，按提示创建管理员账号
 6. 「渠道」里添加上游（类型 OpenAI、Base URL 填内网地址，不带 `/v1`），「令牌」里创建 `sk-...`
-7. 客户端填 `base_url = http://<手机tailnetIP>:3000/v1` 与上一步的令牌
+7. 客户端填 `base_url = http://<手机tailnetIP>:9983/v1` 与上一步的令牌
 
 > 首次进入的登录链接若通过浏览器授权，打开 `https://login.tailscale.com/a/…` 页面即可；
 > 若你看到的是 controlplane 的 JSON，说明拿到了非授权链接，用 `ops.sh login` 重新获取。
@@ -102,6 +102,7 @@ android-gateway-kit/
 
 ## 版本记录
 
+- **v1.0.4**：默认网关端口从 3000 改为 9983，自动清理旧 3000 端口防火墙规则。
 - **v1.0.3**：修复防火墙误拦回环导致手机浏览器打不开 `127.0.0.1:3000` / `ops.sh status` 误报；
   清理旧版防火墙规则；`ops.sh status` 增加 HTTP 健康检查；已上线时清掉过期授权链接；
   升级安装时先停旧进程；文档更正 SQLite 文件名为 `one-api.db`、

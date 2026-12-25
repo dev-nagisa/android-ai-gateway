@@ -10,7 +10,7 @@ import sys
 import urllib.error
 import urllib.request
 
-GW = os.environ.get("GW", "http://127.0.0.1:3000")
+GW = os.environ.get("GW", "http://127.0.0.1:9983")
 
 
 def call(url, payload=None, headers=None, timeout=10):

@@ -2,7 +2,7 @@
 # 运维命令（root）：su -c 'sh /data/adb/gw/scripts/ops.sh <cmd>'
 GW=/data/adb/gw
 SOCK=$GW/tailscaled.sock
-PORT=$(cat "$GW/port" 2>/dev/null || echo 3000)
+PORT=$(cat "$GW/port" 2>/dev/null || echo 9983)
 
 ts() { "$GW/bin/tailscale" --socket="$SOCK" "$@" 2>/dev/null; }
 

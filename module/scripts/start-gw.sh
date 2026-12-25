@@ -1,7 +1,7 @@
 #!/system/bin/sh
 # 用自带的 glibc 加载器跑 New API（它是动态链接 glibc 的，bionic 加载不了）
 GW=/data/adb/gw
-PORT=$(cat "$GW/port" 2>/dev/null || echo 3000)
+PORT=$(cat "$GW/port" 2>/dev/null || echo 9983)
 
 # new-api 由 glibc 加载器拉起，进程名不是 new-api，pidof 找不到；按命令行匹配
 gw_pids() { ps -A -o PID,ARGS 2>/dev/null | grep '[b]in/new-api' | awk '{print $1}'; }

@@ -1,13 +1,13 @@
 #!/data/data/com.termux/files/usr/bin/bash
 # 手机 AI 网关一键安装（在 Termux 里运行，幂等可重复执行）
-# 用法：bash install.sh [--authkey=xxx] [--login-server=https://...] [--port=3000]
+# 用法：bash install.sh [--authkey=xxx] [--login-server=https://...] [--port=9983]
 set -u
 
 KIT=$(cd "$(dirname "$0")" && pwd)
 GW=/data/adb/gw
 MOD=/data/adb/modules/tailscaled-daemon
 SOCK=$GW/tailscaled.sock
-PORT=3000
+PORT=9983
 AUTHKEY=""
 LOGIN_SERVER=""
 
@@ -96,7 +96,7 @@ fi
 cat <<SUMMARY
 
 ================ 安装完成 ================
-Web UI      : http://127.0.0.1:3000   (首次进入按提示创建管理员账号)
+Web UI      : http://127.0.0.1:9983   (首次进入按提示创建管理员账号)
 客户端 base_url: http://${TSIP:-<手机tailnetIP>}:${PORT}/v1
 数据文件    : $ROOTFS/root/one-api.db*  ← 连同 -wal/-shm 一起备份
 

@@ -2,7 +2,7 @@
 # 手机 AI 网关运维脚本（Termux 侧）
 # 用法：sh ~/ops.sh {status|ip|logs|restart|ts|fw}
 [ -f "$HOME/gateway.env" ] && . "$HOME/gateway.env"
-PORT=${PORT:-3000}
+PORT=${PORT:-9983}
 SOCK=/data/adb/gw/tailscaled.sock
 MOD=/data/adb/modules/tailscaled-daemon
 
