@@ -1,0 +1,6 @@
+id=tailscaled-daemon
+name=Tailscale Daemon (headless)
+version=1.0.0
+versionCode=1
+author=local
+description=开机常驻 tailscaled，供手机做内网出口；不占用 VpnService，不显示 VPN 图标。

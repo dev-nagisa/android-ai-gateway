@@ -1,0 +1,6 @@
+id=ai-gateway
+name=AI Gateway (Tailscale + New API)
+version=1.0.2
+versionCode=3
+author=local
+description=手机做内网模型出口：内置 tailscaled 静态二进制与 New API 网关（自带 glibc 运行时），刷入重启即用，安装过程零联网。

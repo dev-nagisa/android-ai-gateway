@@ -1,0 +1,5 @@
+# 第三方二进制（new-api 约 133MB，超出 GitHub 单文件限制）与打包产物
+/bin/
+/dist/
+*.zip
+.DS_Store

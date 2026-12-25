@@ -1,0 +1,18 @@
+[
+  {
+    "name": "deepseek-v3",
+    "type": 1,
+    "base_url": "http://10.20.30.11:8000",
+    "key": "sk-local",
+    "models": "deepseek-v3,deepseek-r1",
+    "group": "default"
+  },
+  {
+    "name": "qwen",
+    "type": 1,
+    "base_url": "http://10.20.30.12:8000",
+    "key": "sk-local",
+    "models": "qwen2.5-72b-instruct",
+    "group": "default"
+  }
+]
