@@ -1,5 +1,7 @@
 # android-ai-gateway
 
+[English](README.en.md)
+
 把一台已 root 的 Android 手机变成内网模型出口：手机通过 Tailscale 加入 tailnet，在手机上常驻
 [New API](https://github.com/QuantumNous/new-api) 网关，其它设备（macOS / Windows / 任意 tailnet 成员）
 只需填一个 OpenAI 兼容的 `base_url` 就能访问内网模型。
